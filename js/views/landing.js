@@ -375,6 +375,7 @@
                 <li><a href="#featured-clothing" data-scroll-target="featured-clothing">Featured Clothing</a></li>
                 <li><a href="#about-revogue" data-scroll-target="about-revogue">About Revogue</a></li>
                 <li><a href="nodejs/">Node.js Architecture</a></li>
+                <li><a href="github/">GitHub Repository</a></li>
               </ul>
             </div>
             <div class="footer-col">

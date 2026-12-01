@@ -55,6 +55,16 @@
       return;
     }
 
+    if (route === '#/github') {
+      window.location.href = 'https://github.com/okayarush/CS-PROJECT';
+      return;
+    }
+
+    if (route === '#/helpmepls') {
+      window.location.href = 'helpmepls/';
+      return;
+    }
+
     if (route === '#/' || route === '' || route === '#') {
       await Revogue.Views.Landing.render(app, session);
       return;

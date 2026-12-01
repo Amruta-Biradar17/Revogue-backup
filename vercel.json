@@ -1,0 +1,14 @@
+{
+  "redirects": [
+    {
+      "source": "/github",
+      "destination": "https://github.com/okayarush/CS-PROJECT",
+      "permanent": false
+    },
+    {
+      "source": "/github/",
+      "destination": "https://github.com/okayarush/CS-PROJECT",
+      "permanent": false
+    }
+  ]
+}

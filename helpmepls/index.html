@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Revogue — Teacher X-Ray Studio (/helpmepls)</title>
+  <meta name="description" content="Interactive live walkthrough and code inspector for presenting Revogue to faculty and judges." />
+  <meta name="theme-color" content="#1B3A2F" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/base.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/helpmepls.css" />
+
+  <script src="../js/icons.js" defer></script>
+  <script src="../js/helpmepls-knowledge.js" defer></script>
+  <script src="../js/helpmepls-app.js" defer></script>
+</head>
+<body class="studio-body">
+  <!-- Top Studio Control Bar -->
+  <header class="studio-topbar">
+    <div class="studio-topbar__left">
+      <a href="../index.html" id="studio-brand-link" aria-label="Revogue Home"></a>
+      <span class="studio-badge">Teacher X-Ray</span>
+    </div>
+
+    <div class="studio-topbar__center">
+      <div class="studio-mode-switch" role="group" aria-label="Preview Interaction Mode">
+        <button type="button" class="studio-mode-btn is-active" data-studio-mode="inspect">X-Ray Inspect</button>
+        <button type="button" class="studio-mode-btn" data-studio-mode="interact">Use Site</button>
+      </div>
+
+      <div class="studio-jumpers" aria-label="Quick Screen Jumper">
+        <button type="button" class="studio-jump-btn" data-jump-route="#/">Landing</button>
+        <button type="button" class="studio-jump-btn" data-jump-route="#/login">Login</button>
+        <button type="button" class="studio-jump-btn" data-jump-route="#/donor/dashboard" data-jump-email="arush@revogue.demo">Donor</button>
+        <button type="button" class="studio-jump-btn" data-jump-route="#/donor/add" data-jump-email="arush@revogue.demo">Add Item</button>
+        <button type="button" class="studio-jump-btn" data-jump-route="#/recipient/marketplace" data-jump-email="maya@revogue.demo">Recipient</button>
+        <button type="button" class="studio-jump-btn" data-jump-route="#/admin/dashboard" data-jump-email="admin@revogue.demo">Admin</button>
+      </div>
+    </div>
+
+    <div class="studio-topbar__right">
+      <button type="button" class="btn btn-secondary btn-sm studio-mobile-toggle" id="toggle-teacher-panel">
+        Teacher Panel
+      </button>
+      <a href="../index.html" class="studio-open-link" target="_blank" rel="noopener">Open Clean Site ↗</a>
+    </div>
+  </header>
+
+  <!-- Split Studio Workspace -->
+  <div class="studio-workspace">
+    <!-- Left: Real Live Website Preview -->
+    <section class="studio-preview-pane" aria-label="Live Revogue Website Preview">
+      <div id="file-protocol-warning" class="studio-warning" style="display:none;">
+        <strong>Local Server Needed for X-Ray Mode:</strong> Browsers block iframe inspection on <code>file://</code> URLs. Run <code>python3 -m http.server 8080</code> or open the Vercel link to use click-to-inspect.
+      </div>
+      <iframe id="revogue-preview" src="../index.html" title="Live Revogue Website"></iframe>
+      <div class="studio-route-pill">
+        <span class="studio-route-pill__dot" aria-hidden="true"></span>
+        <span id="studio-current-route">#/ · Public Landing</span>
+      </div>
+    </section>
+
+    <!-- Right: Docked Teacher Inspector Panel -->
+    <aside class="studio-teacher-panel" id="teacher-panel" aria-label="Technical Teacher Panel">
+      <div class="studio-tabs" role="tablist">
+        <button type="button" class="studio-tab is-active" role="tab" aria-selected="true" data-teacher-tab="inspector">Inspector</button>
+        <button type="button" class="studio-tab" role="tab" aria-selected="false" data-teacher-tab="animations">Animations</button>
+        <button type="button" class="studio-tab" role="tab" aria-selected="false" data-teacher-tab="livedata">Live Data</button>
+        <button type="button" class="studio-tab" role="tab" aria-selected="false" data-teacher-tab="script">Demo Script</button>
+      </div>
+
+      <div class="studio-panel-body" id="studio-panel-body"></div>
+    </aside>
+  </div>
+</body>
+</html>
