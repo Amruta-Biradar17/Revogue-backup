@@ -77,15 +77,15 @@
         <div class="demo-pills">
           <button type="button" class="demo-pill-btn" data-demo-email="arush@revogue.demo">
             <strong>Donor</strong>
-            <span>Arush Sharma</span>
+            <span>Arush Talgeri</span>
           </button>
           <button type="button" class="demo-pill-btn" data-demo-email="maya@revogue.demo">
             <strong>Recipient</strong>
-            <span>Maya Verma</span>
+            <span>Advika</span>
           </button>
           <button type="button" class="demo-pill-btn" data-demo-email="admin@revogue.demo">
             <strong>Admin</strong>
-            <span>Rohan Mehta</span>
+            <span>Shraddha</span>
           </button>
         </div>
       </div>

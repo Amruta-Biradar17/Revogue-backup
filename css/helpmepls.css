@@ -70,8 +70,8 @@
 }
 
 .studio-mode-btn.is-active {
-  background: var(--color-terracotta);
-  color: var(--color-surface);
+  background: var(--color-ivory);
+  color: var(--color-forest);
 }
 
 .studio-jumpers {

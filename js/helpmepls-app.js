@@ -10,9 +10,11 @@
     activeTab: 'inspector', // 'inspector' | 'animations' | 'livedata' | 'script'
     currentRoute: '#/',
     selectedElement: null,
+    activeScriptStep: 0,
     apiLogs: [],
     iframeWin: null,
-    iframeDoc: null
+    iframeDoc: null,
+    highlightedNode: null
   };
 
   function escapeHtml(value) {
@@ -66,29 +68,34 @@
       const style = doc.createElement('style');
       style.id = 'revogue-xray-style';
       style.textContent = `
+        body.revogue-xray-active,
+        body.revogue-xray-active * {
+          cursor: crosshair !important;
+        }
         #revogue-xray-box {
           position: fixed;
           z-index: 99999;
           pointer-events: none;
-          border: 2px solid #C56A4A;
-          background: rgba(197, 106, 74, 0.10);
+          border: 2.5px solid #C56A4A;
+          background: rgba(197, 106, 74, 0.12);
           border-radius: 8px;
-          box-shadow: 0 0 0 2px rgba(247, 244, 235, 0.85);
+          box-shadow: 0 0 0 2px rgba(247, 244, 235, 0.9);
           transition: top 70ms ease, left 70ms ease, width 70ms ease, height 70ms ease, opacity 120ms ease;
           opacity: 0;
         }
         #revogue-xray-label {
           position: absolute;
           left: 0;
-          top: -24px;
+          top: -26px;
           background: #1B3A2F;
           color: #F7F4EB;
           font-family: Inter, sans-serif;
           font-size: 11px;
           font-weight: 600;
-          padding: 2px 8px;
+          padding: 3px 9px;
           border-radius: 999px;
           white-space: nowrap;
+          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
         }
       `;
       doc.head.appendChild(style);
@@ -101,6 +108,7 @@
       box.innerHTML = '<span id="revogue-xray-label"></span>';
       doc.body.appendChild(box);
     }
+    doc.body.classList.toggle('revogue-xray-active', state.mode === 'inspect');
     return box;
   }
 
@@ -110,6 +118,7 @@
     const rect = node.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) return;
 
+    state.highlightedNode = node;
     box.style.left = `${Math.max(2, rect.left - 3)}px`;
     box.style.top = `${Math.max(2, rect.top - 3)}px`;
     box.style.width = `${rect.width + 6}px`;
@@ -119,11 +128,12 @@
     const label = box.querySelector('#revogue-xray-label');
     if (label) {
       label.textContent = labelText || 'Inspect';
-      label.style.top = rect.top < 28 ? `${rect.height + 6}px` : '-24px';
+      label.style.top = rect.top < 32 ? `${rect.height + 6}px` : '-26px';
     }
   }
 
   function hideXrayOverlay() {
+    state.highlightedNode = null;
     if (!state.iframeDoc) return;
     const box = state.iframeDoc.getElementById('revogue-xray-box');
     if (box) box.style.opacity = '0';
@@ -160,7 +170,11 @@
 
   function updateRoutePill() {
     const pill = document.getElementById('studio-current-route');
-    if (!pill || !state.iframeWin) return;
+    if (!pill) return;
+    if (!state.iframeWin) {
+      pill.textContent = 'Connecting to live Revogue preview...';
+      return;
+    }
     const rawHash = state.iframeWin.location.hash || '#/';
     const route = rawHash.split('?')[0] || '#/';
     state.currentRoute = route;
@@ -168,23 +182,51 @@
       ? state.iframeWin.Revogue.API.auth.getSession()
       : null;
     const roleText = session ? `${session.role} (${session.name.split(' ')[0]})` : 'Guest';
-    pill.textContent = `${route} · ${roleText}`;
+    const modeTag = state.mode === 'inspect' ? 'X-Ray ON' : 'Use Site';
+    pill.textContent = `${modeTag} · ${route} · ${roleText}`;
+  }
+
+  function waitForIframeReady() {
+    return new Promise((resolve) => {
+      if (state.iframeWin && state.iframeWin.Revogue && state.iframeWin.Revogue.Router) {
+        return resolve(state.iframeWin);
+      }
+      let attempts = 0;
+      const timer = setInterval(() => {
+        attempts += 1;
+        attachIframeListeners();
+        if (state.iframeWin && state.iframeWin.Revogue && state.iframeWin.Revogue.Router) {
+          clearInterval(timer);
+          resolve(state.iframeWin);
+        } else if (attempts >= 40) {
+          clearInterval(timer);
+          resolve(null);
+        }
+      }, 100);
+    });
   }
 
   async function jumpIframeTo(route, email) {
-    const win = state.iframeWin;
+    const win = await waitForIframeReady();
     if (!win || !win.Revogue) return;
 
-    if (email) {
-      await win.Revogue.API.auth.login(email, 'demo123');
-    } else if (route === '#/' && win.Revogue.API.auth.getSession()) {
-      // Keep current session on landing if already logged in
+    try {
+      if (email) {
+        await win.Revogue.API.auth.login(email, 'demo123');
+      } else if (route === '#/login' || route === '#/register') {
+        await win.Revogue.API.auth.logout();
+      }
+      win.Revogue.Router.navigate(route);
+      state.selectedElement = null;
+      hideXrayOverlay();
+    } catch (err) {
+      win.location.hash = route;
     }
-    win.Revogue.Router.navigate(route);
+
     setTimeout(() => {
       updateRoutePill();
       renderPanel();
-    }, 120);
+    }, 180);
   }
 
   function renderInspectorTab() {
@@ -233,7 +275,7 @@
             <div class="teach-card teach-card--white">
               <span class="teach-card__kicker">Click-to-Inspect Ready</span>
               <h3>Click any element on the left</h3>
-              <p>In <strong>X-Ray Inspect</strong> mode, hover and click any heading, photo, card, button, or form field on the live website to see how it is built—or pick a topic below:</p>
+              <p>In <strong>X-Ray Inspect</strong> mode, hover and click any heading, photo, card, button, or form field on the live website to see how it is built—or click a hotspot below:</p>
             </div>
           `
       }
@@ -271,7 +313,8 @@
   function renderLiveDataTab() {
     let rawState = null;
     try {
-      rawState = JSON.parse(localStorage.getItem('revogue_frontend_state_v1') || 'null');
+      const storage = state.iframeWin ? state.iframeWin.localStorage : localStorage;
+      rawState = JSON.parse(storage.getItem('revogue_frontend_state_v2') || 'null');
     } catch (e) {
       rawState = null;
     }
@@ -285,7 +328,7 @@
       <div class="teach-card">
         <span class="teach-card__kicker">localStorage Persistence</span>
         <h3>Live Database Snapshot</h3>
-        <p>Every action on the left updates <code>revogue_frontend_state_v1</code> in <code>localStorage</code> via <code>StorageService</code>.</p>
+        <p>Every action on the left updates <code>revogue_frontend_state_v2</code> in <code>localStorage</code> via <code>StorageService</code>.</p>
         <div class="live-stats-row">
           <div class="live-stat-mini"><strong class="tnum">${usersCount}</strong><span>Users</span></div>
           <div class="live-stat-mini"><strong class="tnum">${clothCount}</strong><span>Clothing</span></div>
@@ -339,11 +382,11 @@
       <div class="teach-card">
         <span class="teach-card__kicker">Faculty Presentation Guide</span>
         <h3>10-Step Live Demo Script</h3>
-        <p>Follow these 10 steps in order during the teacher evaluation. Use <strong>Jump Here</strong> to load any step immediately.</p>
+        <p>Follow these 10 steps in order during the teacher evaluation. Click <strong>Jump Here</strong> to open that screen, then switch to <strong>Use Site</strong> to rehearse it live.</p>
       </div>
       ${DEMO_SCRIPT.map(
         (step, idx) => `
-          <div class="teach-card teach-card--white">
+          <div class="teach-card teach-card--white" style="${state.activeScriptStep === idx ? 'border-color:var(--color-forest);' : ''}">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
               <h3>${escapeHtml(step.title)}</h3>
               <button type="button" class="btn btn-secondary btn-sm" data-script-jump="${idx}">Jump Here</button>
@@ -366,16 +409,18 @@
 
     // Bind hotspot buttons
     body.querySelectorAll('[data-hotspot-id]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const entry = getKnowledge().ELEMENTS.find((e) => e.id === btn.getAttribute('data-hotspot-id'));
         if (!entry) return;
+        await waitForIframeReady();
         state.selectedElement = entry;
         renderPanel();
+        body.scrollTo({ top: 0, behavior: 'smooth' });
         if (state.iframeDoc) {
           const target = state.iframeDoc.querySelector(entry.selector);
           if (target) {
             target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            highlightNodeInIframe(target, entry.title);
+            setTimeout(() => highlightNodeInIframe(target, entry.title), 280);
           }
         }
       });
@@ -393,9 +438,9 @@
           const node = state.iframeDoc.querySelector(anim.selector);
           if (node) {
             node.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            highlightNodeInIframe(node, anim.name);
+            setTimeout(() => highlightNodeInIframe(node, anim.name), 320);
           }
-        }, 220);
+        }, 260);
       });
     });
 
@@ -406,8 +451,10 @@
     // Bind Demo Script Jump Here buttons
     body.querySelectorAll('[data-script-jump]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const step = getKnowledge().DEMO_SCRIPT[Number(btn.getAttribute('data-script-jump'))];
+        const idx = Number(btn.getAttribute('data-script-jump'));
+        const step = getKnowledge().DEMO_SCRIPT[idx];
         if (!step) return;
+        state.activeScriptStep = idx;
         if (step.openUrl) {
           window.open(step.openUrl, '_blank', 'noopener');
           return;
@@ -419,29 +466,40 @@
 
   function attachIframeListeners() {
     const iframe = document.getElementById('revogue-preview');
-    if (!iframe) return;
+    if (!iframe) return false;
 
     try {
       const win = iframe.contentWindow;
       const doc = iframe.contentDocument || (win && win.document);
-      if (!win || !doc) return;
+      if (!win || !doc || !doc.body) return false;
+
+      // Wait until the real Revogue app scripts inside iframe finish booting
+      if (!win.Revogue || !win.Revogue.Router) return false;
 
       state.iframeWin = win;
       state.iframeDoc = doc;
 
+      ensureXrayOverlay(doc);
       wrapIframeApi(win);
       updateRoutePill();
-      renderPanel();
 
       if (!win.__revogueHashBound) {
         win.__revogueHashBound = true;
         win.addEventListener('hashchange', () => {
           setTimeout(() => {
+            ensureXrayOverlay(doc);
             hideXrayOverlay();
             updateRoutePill();
             if (state.activeTab === 'inspector' || state.activeTab === 'livedata') renderPanel();
-          }, 90);
+          }, 120);
         });
+        win.addEventListener(
+          'scroll',
+          () => {
+            if (state.highlightedNode) hideXrayOverlay();
+          },
+          { passive: true }
+        );
       }
 
       if (!doc.__revogueXrayBound) {
@@ -475,17 +533,25 @@
 
             state.activeTab = 'inspector';
             document.querySelectorAll('.studio-tab').forEach((t) => {
-              t.classList.toggle('is-active', t.getAttribute('data-teacher-tab') === 'inspector');
+              const active = t.getAttribute('data-teacher-tab') === 'inspector';
+              t.classList.toggle('is-active', active);
+              t.setAttribute('aria-selected', String(active));
             });
             document.getElementById('teacher-panel').classList.add('is-open');
             renderPanel();
+            const panelBody = document.getElementById('studio-panel-body');
+            if (panelBody) panelBody.scrollTo({ top: 0, behavior: 'smooth' });
           },
           true
         );
       }
+
+      renderPanel();
+      return true;
     } catch (err) {
       const warn = document.getElementById('file-protocol-warning');
       if (warn) warn.style.display = 'block';
+      return false;
     }
   }
 
@@ -507,7 +573,11 @@
         document.querySelectorAll('[data-studio-mode]').forEach((b) => {
           b.classList.toggle('is-active', b.getAttribute('data-studio-mode') === state.mode);
         });
+        if (state.iframeDoc && state.iframeDoc.body) {
+          state.iframeDoc.body.classList.toggle('revogue-xray-active', state.mode === 'inspect');
+        }
         if (state.mode === 'interact') hideXrayOverlay();
+        updateRoutePill();
       });
     });
 
@@ -538,9 +608,16 @@
       mobileBtn.addEventListener('click', () => panel.classList.toggle('is-open'));
     }
 
+    // Attach to iframe reliably whether load already fired or fires later
     const iframe = document.getElementById('revogue-preview');
     if (iframe) {
-      iframe.addEventListener('load', attachIframeListeners);
+      iframe.addEventListener('load', () => {
+        attachIframeListeners();
+        waitForIframeReady();
+      });
+      if (!attachIframeListeners()) {
+        waitForIframeReady();
+      }
     }
 
     renderPanel();

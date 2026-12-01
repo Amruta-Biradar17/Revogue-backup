@@ -1,2 +1,4 @@
-.vercel
-.agent
+.vercel/
+.agent/
+.impeccable/
+.DS_Store

@@ -536,7 +536,7 @@
       title: '6. Admin Approves Request (Reserves Item)',
       route: '#/admin/requests',
       email: 'admin@revogue.demo',
-      say: 'Approve Maya’s request. Explain that the garment immediately transitions to RESERVED to prevent double allocation.'
+      say: 'Approve Advika’s request. Explain that the garment immediately transitions to RESERVED to prevent double allocation.'
     },
     {
       title: '7. Admin Schedules & Completes Distribution',

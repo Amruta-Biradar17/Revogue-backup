@@ -12,7 +12,7 @@
       users: [
         {
           user_id: 'U1000',
-          name: 'Rohan Mehta',
+          name: 'Shraddha',
           email: 'admin@revogue.demo',
           password_hash: 'demo123',
           phone: '+91 98100 00001',
@@ -23,7 +23,7 @@
         },
         {
           user_id: 'U1001',
-          name: 'Arush Sharma',
+          name: 'Arush Talgeri',
           email: 'arush@revogue.demo',
           password_hash: 'demo123',
           phone: '+91 98450 21490',
@@ -34,7 +34,7 @@
         },
         {
           user_id: 'U1002',
-          name: 'Priya Nair',
+          name: 'Amruta',
           email: 'priya@revogue.demo',
           password_hash: 'demo123',
           phone: '+91 98862 77310',
@@ -45,7 +45,7 @@
         },
         {
           user_id: 'U1003',
-          name: 'Maya Verma',
+          name: 'Advika',
           email: 'maya@revogue.demo',
           password_hash: 'demo123',
           phone: '+91 99001 44520',
@@ -56,7 +56,7 @@
         },
         {
           user_id: 'U1004',
-          name: 'Hope Shelter Collective',
+          name: 'Prisha',
           email: 'hope@revogue.demo',
           password_hash: 'demo123',
           phone: '+91 97412 88901',

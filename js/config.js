@@ -11,9 +11,9 @@
     APP_NAME: 'Revogue',
     USE_MOCK_API: true, // Clearly toggles Demo localStorage mode vs. REST backend
     API_BASE_URL: '/api',
-    STORAGE_KEY: 'revogue_frontend_state_v1',
-    SESSION_KEY: 'revogue_frontend_session_v1',
-    SAVED_KEY: 'revogue_frontend_saved_v1',
+    STORAGE_KEY: 'revogue_frontend_state_v2',
+    SESSION_KEY: 'revogue_frontend_session_v2',
+    SAVED_KEY: 'revogue_frontend_saved_v2',
 
     CATEGORIES: [
       'Outerwear',
