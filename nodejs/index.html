@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Revogue — Node.js &amp; MySQL Integration Architecture</title>
+  <meta name="description" content="How Revogue transitions cleanly from localStorage demo mode to a Node.js, Express, and MySQL backend with zero UI rewrites." />
+  <meta name="theme-color" content="#1B3A2F" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/base.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/landing.css" />
+  <link rel="stylesheet" href="../css/nodejs.css" />
+
+  <script src="../js/icons.js" defer></script>
+  <script src="../js/nodejs-page.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container site-nav">
+      <a href="../index.html" id="nodejs-brand-link" aria-label="Revogue Home"></a>
+
+      <nav class="site-nav__links" aria-label="Architecture Navigation">
+        <a href="#architecture" class="site-nav__link is-active" data-scroll-target="architecture" data-scroll-spy="architecture">Architecture</a>
+        <a href="#trace" class="site-nav__link" data-scroll-target="trace" data-scroll-spy="trace">Live Trace</a>
+        <a href="#api-contract" class="site-nav__link" data-scroll-target="api-contract" data-scroll-spy="api-contract">API Contract</a>
+        <a href="#database" class="site-nav__link" data-scroll-target="database" data-scroll-spy="database">Database</a>
+        <a href="#cutover" class="site-nav__link" data-scroll-target="cutover" data-scroll-spy="cutover">Cutover</a>
+      </nav>
+
+      <div class="site-nav__actions">
+        <a href="../index.html" class="btn btn-primary" id="back-to-app-btn">Back to Live App</a>
+      </div>
+    </div>
+    <div id="scroll-progress-bar" class="scroll-thread" aria-hidden="true"></div>
+  </header>
+
+  <main id="main-content" class="view-enter">
+    <!-- Hero -->
+    <section class="nodejs-hero">
+      <div class="container">
+        <div class="nodejs-hero__card">
+          <div>
+            <h1 class="nodejs-hero__title">
+              Scaling Revogue with <em>Node.js &amp; MySQL.</em>
+            </h1>
+            <p class="nodejs-hero__sub">
+              Our frontend already isolates every data operation behind a single API adapter (<code>js/api-client.js</code>). When we connect our Node.js + Express + MySQL backend, zero dashboard views or UI workflows need to be rewritten.
+            </p>
+            <div class="nodejs-metrics">
+              <div class="nodejs-metric">
+                <strong class="tnum">1 Flag</strong>
+                <span><code>USE_MOCK_API</code> cutover</span>
+              </div>
+              <div class="nodejs-metric">
+                <strong class="tnum">16</strong>
+                <span>Pre-wired REST endpoints</span>
+              </div>
+              <div class="nodejs-metric">
+                <strong class="tnum">5 Tables</strong>
+                <span>MySQL 8 relational schema</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <pre class="code-box"><code><span class="tok-muted">// js/config.js — Single cutover switch</span>
+Revogue.Config = {
+  <span class="tok-terra">USE_MOCK_API</span>: <span class="tok-sage">false</span>, <span class="tok-muted">// true = Demo, false = Node.js</span>
+  <span class="tok-terra">API_BASE_URL</span>: <span class="tok-sage">'/api'</span>
+};
+
+<span class="tok-muted">// js/api-client.js — Views call this unchanged</span>
+<span class="tok-sage">function</span> dispatch(mockFn, path, options) {
+  <span class="tok-sage">return</span> Config.USE_MOCK_API
+    ? mockCall(mockFn)
+    : requestJson(path, options);
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Mode Switcher & Pipeline -->
+    <section id="architecture" class="landing-section">
+      <div class="container">
+        <div class="panel" data-scroll-reveal="curtain">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-header__title">Clean Adapter Architecture</h2>
+              <p class="section-header__sub">Toggle between today's offline-safe demo and the planned Node.js production pipeline.</p>
+            </div>
+            <div class="arch-toggle" role="group" aria-label="Architecture Mode Toggle">
+              <button type="button" class="arch-toggle__btn is-active" data-arch-mode="demo">Today: Demo Mode</button>
+              <button type="button" class="arch-toggle__btn" data-arch-mode="node">Future: Node.js + MySQL</button>
+            </div>
+          </div>
+
+          <div class="arch-pipeline" id="arch-pipeline">
+            <div class="arch-node is-active" data-node="views">
+              <span class="arch-node__tag">1 · UI Layer (Unchanged)</span>
+              <h3>Donor / Recipient / Admin Views</h3>
+              <p>Vanilla JS views call <code>Revogue.API.*</code> and never touch storage or SQL directly.</p>
+            </div>
+            <div class="arch-node is-active" data-node="adapter">
+              <span class="arch-node__tag">2 · Adapter Facade</span>
+              <h3><code>js/api-client.js</code></h3>
+              <p>Routes calls to <code>StorageService</code> in Demo Mode or <code>fetch('/api/...')</code> in Node.js Mode.</p>
+            </div>
+            <div class="arch-node is-active" data-node="demo">
+              <span class="arch-node__tag">3A · Current Demo Engine</span>
+              <h3><code>StorageService</code> + <code>localStorage</code></h3>
+              <p>Enforces Good-condition, duplicate-request, and stock rules locally for instant faculty demos.</p>
+            </div>
+            <div class="arch-node is-dim" data-node="node">
+              <span class="arch-node__tag">3B · Future Backend</span>
+              <h3>Node.js + Express + MySQL</h3>
+              <p>JWT auth, Multer photo uploads, server-side RBAC, and transactional MySQL 8 persistence.</p>
+            </div>
+          </div>
+
+          <p id="arch-mode-summary" class="form-hint" style="margin-top:1rem;"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 4-Step Request & SQL Trace Simulator -->
+    <section id="trace" class="landing-section">
+      <div class="container">
+        <div class="panel" data-scroll-reveal="curtain">
+          <div class="section-header" style="margin-bottom:1.25rem;">
+            <div>
+              <h2 class="section-header__title">End-to-End Request &amp; SQL Trace</h2>
+              <p class="section-header__sub">Select a workflow step to inspect the exact HTTP request, Express middleware, and MySQL query.</p>
+            </div>
+          </div>
+
+          <div class="trace-tabs" id="trace-tabs">
+            <button type="button" class="trace-tab is-active" data-trace-step="0">
+              <strong>1. Donor Lists Clothing</strong>
+              <span>POST /api/clothing</span>
+            </button>
+            <button type="button" class="trace-tab" data-trace-step="1">
+              <strong>2. Admin Approves Item</strong>
+              <span>PATCH /api/clothing/:id/review</span>
+            </button>
+            <button type="button" class="trace-tab" data-trace-step="2">
+              <strong>3. Recipient Requests</strong>
+              <span>POST /api/requests</span>
+            </button>
+            <button type="button" class="trace-tab" data-trace-step="3">
+              <strong>4. Complete Handover</strong>
+              <span>PATCH /api/distributions/:id/status</span>
+            </button>
+          </div>
+
+          <div id="trace-output" class="trace-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filterable REST API Contract Table -->
+    <section id="api-contract" class="landing-section">
+      <div class="container">
+        <div class="panel" data-scroll-reveal="curtain">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-header__title">REST API Contract (16 Endpoints)</h2>
+              <p class="section-header__sub">Every endpoint below is already referenced in <code>js/api-client.js</code>.</p>
+            </div>
+            <div class="chip-row" id="api-filter-chips">
+              <button type="button" class="filter-chip is-active" data-api-cat="ALL">All (16)</button>
+              <button type="button" class="filter-chip" data-api-cat="Auth">Auth</button>
+              <button type="button" class="filter-chip" data-api-cat="Clothing">Clothing</button>
+              <button type="button" class="filter-chip" data-api-cat="Requests">Requests</button>
+              <button type="button" class="filter-chip" data-api-cat="Distributions">Distributions</button>
+              <button type="button" class="filter-chip" data-api-cat="Admin">Admin &amp; Stats</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Endpoint</th>
+                  <th>Role Guard</th>
+                  <th>Server Responsibility</th>
+                </tr>
+              </thead>
+              <tbody id="api-contract-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Conceptual ER vs MySQL Implementation -->
+    <section id="database" class="landing-section">
+      <div class="container">
+        <div class="section-header" data-scroll-reveal="slide-right">
+          <div>
+            <h2 class="section-header__title">Database Design: Conceptual ER vs. MySQL</h2>
+            <p class="section-header__sub">Preserving the academic 6-entity ER model while implementing the normalized 5-table handoff schema.</p>
+          </div>
+        </div>
+
+        <div class="db-compare">
+          <div class="panel" data-scroll-reveal="curtain">
+            <h3>Original ER Diagram (6 Entities)</h3>
+            <p class="form-hint" style="margin-top:0.25rem;">Academic conceptual model preserved verbatim.</p>
+            <div class="schema-list">
+              <div class="schema-item"><strong>USER</strong> — <code>user_id</code>, name, email, phone, address, role (1:N donates CLOTHING)</div>
+              <div class="schema-item"><strong>CLOTHING</strong> — <code>cloth_id</code>, category, condition, description, image_url, size (1:1 checked by ADMIN)</div>
+              <div class="schema-item"><strong>DONATION</strong> — <code>donation_id</code>, date, status, remarks (N:1 approved by ADMIN)</div>
+              <div class="schema-item"><strong>ADMIN</strong> — <code>admin_id</code>, name, email (1:N handles DISTRIBUTION)</div>
+              <div class="schema-item"><strong>RECIPIENT</strong> — <code>recipient_id</code>, name, email, phone, address (1:N requests DONATION &amp; gets DISTRIBUTION)</div>
+              <div class="schema-item"><strong>DISTRIBUTION</strong> — <code>dist_id</code>, date, quantity, delivery_mode</div>
+            </div>
+          </div>
+
+          <div class="panel" data-scroll-reveal="curtain">
+            <h3>MySQL 8 Implementation (5 Tables)</h3>
+            <p class="form-hint" style="margin-top:0.25rem;">Normalized relational tables for the Node.js backend.</p>
+            <div class="schema-list">
+              <div class="schema-item"><strong>users</strong> — <code>user_id (PK)</code>, name, email (UNIQUE), password_hash, phone, address, role (DONOR / RECIPIENT / ADMIN), recipient_type</div>
+              <div class="schema-item"><strong>admins</strong> — <code>admin_id (PK)</code>, user_id (FK, UNIQUE), created_at</div>
+              <div class="schema-item"><strong>clothing</strong> — <code>cloth_id (PK)</code>, donor_user_id (FK), category, size, condition, description, image_url, <code>approval_status</code>, <code>availability_status</code>, reviewed_by_admin_id (FK), review_remarks</div>
+              <div class="schema-item"><strong>requests</strong> — <code>request_id (PK)</code>, recipient_user_id (FK), cloth_id (FK), request_date, status, message, distribution_preference, reviewed_by_admin_id (FK)</div>
+              <div class="schema-item"><strong>distributions</strong> — <code>dist_id (PK)</code>, request_id (FK, UNIQUE), handled_by_admin_id (FK), distribution_date, quantity, delivery_mode, status, remarks</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Planned Node.js Structure, Security & 3-Step Cutover -->
+    <section id="cutover" class="landing-section">
+      <div class="container">
+        <div class="cutover-grid">
+          <div class="panel" data-scroll-reveal="curtain">
+            <h3>Planned Node.js Folder Structure</h3>
+            <p class="form-hint" style="margin-top:0.25rem; margin-bottom:1rem;">Clean Express MVC layout with zero framework bloat.</p>
+            <pre class="code-box"><code>server/
+├── server.js               <span class="tok-muted"># Express app bootstrap &amp; static frontend</span>
+├── .env                    <span class="tok-muted"># DB_HOST, DB_USER, DB_PASS, JWT_SECRET</span>
+├── db/
+│   ├── pool.js             <span class="tok-muted"># mysql2/promise connection pool</span>
+│   └── schema.sql          <span class="tok-muted"># 5-table MySQL DDL + foreign keys</span>
+├── middleware/
+│   ├── auth.js             <span class="tok-muted"># verifyJWT + requireRole('ADMIN'|'DONOR'|'RECIPIENT')</span>
+│   └── upload.js           <span class="tok-muted"># Multer disk/S3 upload + image type filter</span>
+├── routes/
+│   ├── auth.routes.js
+│   ├── clothing.routes.js
+│   ├── requests.routes.js
+│   └── distributions.routes.js
+└── controllers/
+    └── ...                 <span class="tok-muted"># Parameterized queries &amp; SQL transactions</span></code></pre>
+          </div>
+
+          <div class="panel" data-scroll-reveal="curtain">
+            <h3>3-Step Production Cutover</h3>
+            <p class="form-hint" style="margin-top:0.25rem;">How we switch from Demo Mode to live Node.js + MySQL.</p>
+            <div class="cutover-steps">
+              <div class="cutover-step">
+                <span class="cutover-step__num">1</span>
+                <div>
+                  <strong style="font-size:var(--text-sm); color:var(--color-forest);">Initialize MySQL 8 Schema</strong>
+                  <p class="form-hint">Create the 5 tables with foreign keys, unique email/request constraints, and status enums.</p>
+                </div>
+              </div>
+              <div class="cutover-step">
+                <span class="cutover-step__num">2</span>
+                <div>
+                  <strong style="font-size:var(--text-sm); color:var(--color-forest);">Start Express API &amp; Multer Uploads</strong>
+                  <p class="form-hint">Hash passwords with <code>bcrypt</code>, issue HTTP-only JWT cookies, strip donor PII on public routes, and run handover updates inside SQL transactions.</p>
+                </div>
+              </div>
+              <div class="cutover-step">
+                <span class="cutover-step__num">3</span>
+                <div>
+                  <strong style="font-size:var(--text-sm); color:var(--color-forest);">Flip <code>USE_MOCK_API = false</code></strong>
+                  <p class="form-hint">Change one boolean in <code>js/config.js</code>. Every dashboard, modal, and workflow immediately runs against MySQL.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <span id="nodejs-footer-logo"></span>
+          <p class="footer-tagline">
+            Modular frontend architecture engineered for a seamless transition to Node.js, Express, and MySQL.
+          </p>
+        </div>
+        <div class="footer-col">
+          <h4>Sections</h4>
+          <ul>
+            <li><a href="#architecture" data-scroll-target="architecture">Architecture</a></li>
+            <li><a href="#trace" data-scroll-target="trace">Live Trace</a></li>
+            <li><a href="#api-contract" data-scroll-target="api-contract">API Contract</a></li>
+            <li><a href="#database" data-scroll-target="database">Database Design</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Application</h4>
+          <ul>
+            <li><a href="../index.html#/">Landing Page</a></li>
+            <li><a href="../index.html#/login">Demo Login</a></li>
+            <li><a href="../index.html#/register">Create Account</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Stack</h4>
+          <ul>
+            <li><span>Frontend: HTML, CSS, Vanilla JS</span></li>
+            <li><span>Backend: Node.js + Express</span></li>
+            <li><span>Database: MySQL 8</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 Revogue — Technical Architecture Brief</span>
+        <span>Designed for academic &amp; judge review</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
